@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ライブ配信ミッションメーカー</title>
+<style>
+/* =========================================================
+   ライブ配信ミッションメーカー - CSS
+   ネオンカラー / ポップ / 丸み / 影 / アニメーションを意識した
+   配信映えするデザイン。ライト/ダーク両対応。
+========================================================= */
+
+/* ---------- カラー変数定義（ライトモード） ---------- */
+:root{
+  --bg1:#ff6ec4;         /* 背景グラデ色1（ピンク） */
+  --bg2:#7873f5;         /* 背景グラデ色2（パープル） */
+  --bg3:#4ADEDE;         /* 背景グラデ色3（シアン） */
+  --neon-pink:#ff2d95;
+  --neon-blue:#00e5ff;
+  --neon-purple:#a742ff;
+  --neon-yellow:#ffe600;
+  --neon-green:#39ff88;
+
+  --card-bg:#ffffff;
+  --card-text:#2b1b4d;
+  --sub-text:#6b5c94;
+  --panel-bg:#ffffffee;
+  --input-bg:#f4f1ff;
+  --border-soft:#e5defc;
+
+  --shadow-neon: 0 0 20px rgba(255,45,149,.55), 0 0 40px rgba(122,60,255,.35);
+  --shadow-soft: 0 10px 30px rgba(60,30,110,.25);
+}
+
+/* ---------- ダークモード用カラー変数 ---------- */
+body.dark{
+  --bg1:#1a0b2e;
+  --bg2:#0f0326;
+  --bg3:#2a0845;
+  --card-bg:#1e1233;
+  --card-text:#f4f0ff;
+  --sub-text:#b8a9e0;
+  --panel-bg:#1a1030ee;
+  --input-bg:#2a1c4a;
+  --border-soft:#3d2a66;
+  --shadow-neon: 0 0 25px rgba(255,45,149,.7), 0 0 50px rgba(0,229,255,.4);
+  --shadow-soft: 0 10px 30px rgba(0,0,0,.6);
+}
+
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html,body{
+  margin:0; padding:0;
+  width:100%; min-height:100%;
+  font-family:"Hiragino Maru Gothic ProN","Rounded Mplus 1c","Yu Gothic",
+              "Hiragino Kaku Gothic ProN","Meiryo",sans-serif;
+  color:var(--card-text);
+  overflow-x:hidden;
+}
+
+/* ---------- 背景：動く3色グラデーション ---------- */
+body{
+  background:linear-gradient(120deg,var(--bg1),var(--bg2),var(--bg3),var(--bg1));
+  background-size:400% 400%;
+  animation:bgFlow 16s ease infinite;
+  min-height:100vh;
+  transition:background .4s;
+}
+@keyframes bgFlow{
+  0%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+  100%{background-position:0% 50%;}
+}
+
+/* シークレット時：虹色に高速変化する背景 */
+body.secret-bg{
+  animation:rainbowFlow 2.2s linear infinite;
+}
+@keyframes rainbowFlow{
+  0%{filter:hue-rotate(0deg) brightness(1.1);}
+  100%{filter:hue-rotate(360deg) brightness(1.1);}
+}
+
+/* ---------- 全体レイアウト（PCは中央寄せ） ---------- */
+.app-wrap{
+  max-width:520px;
+  margin:0 auto;
+  padding:14px 14px 40px;
+  min-height:100vh;
+  position:relative;
+}
+
+/* ---------- ヘッダー ---------- */
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:8px;
+  margin-bottom:10px;
+}
+.header-titles{ flex:1; }
+.title{
+  font-size:clamp(20px,6vw,28px);
+  font-weight:900;
+  letter-spacing:1px;
+  margin:6px 0 4px;
+  background:linear-gradient(90deg,var(--neon-pink),var(--neon-purple),var(--neon-blue));
+  background-size:200% auto;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  animation:titleShine 5s linear infinite;
+  text-shadow:0 0 25px rgba(255,255,255,.15);
+}
+@keyframes titleShine{
+  0%{background-position:0% center;}
+  100%{background-position:200% center;}
+}
+.subtitle{
+  font-size:12.5px;
+  color:var(--sub-text);
+  font-weight:600;
+  margin:0;
+}
+
+/* ---------- ヘッダー右上アイコン群 ---------- */
+.icon-bar{
+  display:flex;
+  gap:6px;
+  flex-shrink:0;
+  padding-top:4px;
+}
+.icon-btn{
+  width:40px; height:40px;
+  border-radius:50%;
+  border:none;
+  background:var(--card-bg);
+  box-shadow:var(--shadow-soft);
+  font-size:18px;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer;
+  transition:transform .15s ease;
+}
+.icon-btn:active{ transform:scale(.88); }
+
+/* ---------- 今日の記録パネル ---------- */
+.stats-panel{
+  display:flex;
+  justify-content:space-around;
+  background:var(--panel-bg);
+  border-radius:18px;
+  padding:10px 6px;
+  margin-bottom:14px;
+  box-shadow:var(--shadow-soft);
+  border:1px solid var(--border-soft);
+}
+.stat-item{ text-align:center; flex:1; }
+.stat-num{
+  font-size:20px;
+  font-weight:900;
+  color:var(--neon-purple);
+}
+body.dark .stat-item .stat-num{ color:var(--neon-blue); }
+.stat-label{
+  font-size:10.5px;
+  color:var(--sub-text);
+  font-weight:700;
+  margin-top:2px;
+}
+
+/* ---------- メインカード ---------- */
+.card-area{
+  position:relative;
+  margin:18px 0 18px;
+  perspective:800px;
+}
+.mission-card{
+  background:var(--card-bg);
+  border-radius:28px;
+  min-height:230px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:26px 20px;
+  box-shadow:var(--shadow-soft);
+  border:3px solid transparent;
+  background-image:linear-gradient(var(--card-bg),var(--card-bg)),
+                    linear-gradient(120deg,var(--neon-pink),var(--neon-blue),var(--neon-purple));
+  background-origin:border-box;
+  background-clip:padding-box, border-box;
+  transition:transform .25s ease, box-shadow .25s ease;
+}
+.mission-card.spinning{
+  animation:cardShake .12s linear infinite;
+}
+@keyframes cardShake{
+  0%{ transform:rotate(-1deg) scale(1.01); }
+  50%{ transform:rotate(1deg) scale(1.02); }
+  100%{ transform:rotate(-1deg) scale(1.01); }
+}
+.mission-card.decided{
+  animation:cardPop .55s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:var(--shadow-neon);
+}
+@keyframes cardPop{
+  0%{ transform:scale(.85) rotate(-3deg); }
+  55%{ transform:scale(1.08) rotate(2deg); }
+  100%{ transform:scale(1) rotate(0deg); }
+}
+.mission-card.secret-card{
+  box-shadow:0 0 40px 10px rgba(255,0,180,.65), 0 0 70px 20px rgba(0,229,255,.45);
+  animation:secretShake .25s linear infinite, cardPop .55s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes secretShake{
+  0%{ transform:translate(1px,0) rotate(0.6deg); }
+  25%{ transform:translate(-1px,1px) rotate(-0.6deg); }
+  50%{ transform:translate(1px,-1px) rotate(0.6deg); }
+  75%{ transform:translate(-1px,0) rotate(-0.6deg); }
+  100%{ transform:translate(1px,0) rotate(0.6deg); }
+}
+
+.card-eyebrow{
+  font-size:11.5px;
+  font-weight:800;
+  letter-spacing:2px;
+  color:var(--neon-purple);
+  margin-bottom:10px;
+}
+body.dark .card-eyebrow{ color:var(--neon-blue); }
+
+.mission-text{
+  font-size:clamp(19px,6.2vw,26px);
+  font-weight:900;
+  line-height:1.5;
+  word-break:break-word;
+}
+.mission-star-btn{
+  margin-top:14px;
+  border:none;
+  background:none;
+  font-size:26px;
+  cursor:pointer;
+  transition:transform .15s;
+  filter:grayscale(1) opacity(.4);
+}
+.mission-star-btn.active{
+  filter:none;
+  animation:starPop .35s ease;
+}
+@keyframes starPop{
+  0%{ transform:scale(.5) rotate(-15deg); }
+  70%{ transform:scale(1.3) rotate(8deg); }
+  100%{ transform:scale(1) rotate(0deg); }
+}
+
+/* ---------- シークレット演出オーバーレイ ---------- */
+.secret-overlay{
+  position:fixed; inset:0;
+  display:none;
+  align-items:center; justify-content:center;
+  z-index:60;
+  pointer-events:none;
+}
+.secret-overlay.show{ display:flex; }
+.secret-overlay-text{
+  font-size:clamp(18px,7vw,30px);
+  font-weight:900;
+  text-align:center;
+  color:#fff;
+  padding:22px 18px;
+  border-radius:22px;
+  background:linear-gradient(120deg,rgba(255,0,150,.85),rgba(120,0,255,.85),rgba(0,220,255,.85));
+  background-size:300% 300%;
+  animation:rainbowFlow 1.5s linear infinite, secretTextPop .5s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:0 0 60px rgba(255,0,180,.8);
+  line-height:1.6;
+}
+@keyframes secretTextPop{
+  0%{ transform:scale(.3) rotate(-8deg); opacity:0; }
+  70%{ transform:scale(1.15) rotate(3deg); opacity:1; }
+  100%{ transform:scale(1) rotate(0deg); opacity:1; }
+}
+
+/* ---------- 紙吹雪キャンバス ---------- */
+#confettiCanvas{
+  position:fixed; inset:0;
+  width:100%; height:100%;
+  pointer-events:none;
+  z-index:55;
+}
+
+/* ---------- タイマー表示 ---------- */
+.timer-area{
+  text-align:center;
+  margin-bottom:16px;
+  display:none;
+}
+.timer-area.show{ display:block; }
+.timer-label{
+  font-size:12px;
+  color:var(--sub-text);
+  font-weight:700;
+  margin-bottom:2px;
+}
+.timer-num{
+  font-size:38px;
+  font-weight:900;
+  letter-spacing:2px;
+  color:var(--neon-pink);
+  text-shadow:0 0 18px rgba(255,45,149,.5);
+}
+.timer-num.finished{
+  color:var(--neon-green);
+  animation:pulseFinish .8s ease infinite;
+}
+@keyframes pulseFinish{
+  0%,100%{ transform:scale(1); }
+  50%{ transform:scale(1.08); }
+}
+
+/* ライトモード時のみ：白いカード上でネオンピンク／ネオングリーンが薄く見づらいため、
+   視認性の高い濃色に上書きし、さらに白い縁取りを付けて背景色を選ばず読みやすくする
+   （ダークモードの見た目はそのまま変更しない） */
+body:not(.dark) .timer-num{
+  color:#e0006f;
+  -webkit-text-stroke:1.5px rgba(255,255,255,.95);
+  text-shadow:
+    -1.5px -1.5px 0 #fff,
+     1.5px -1.5px 0 #fff,
+    -1.5px  1.5px 0 #fff,
+     1.5px  1.5px 0 #fff,
+     0 3px 8px rgba(0,0,0,.18);
+}
+body:not(.dark) .timer-num.finished{
+  color:#0f9d58;
+  -webkit-text-stroke:1.5px rgba(255,255,255,.95);
+  text-shadow:
+    -1.5px -1.5px 0 #fff,
+     1.5px -1.5px 0 #fff,
+    -1.5px  1.5px 0 #fff,
+     1.5px  1.5px 0 #fff,
+     0 3px 8px rgba(0,0,0,.18);
+}
+
+/* タイマー操作ボタン（タイマースタート／やり直し） */
+.timer-controls{
+  margin-top:10px;
+}
+.btn-timer-start{
+  width:100%;
+  border:none;
+  border-radius:999px;
+  padding:12px 10px;
+  font-size:14.5px;
+  font-weight:900;
+  color:#fff;
+  cursor:pointer;
+  background:linear-gradient(90deg,var(--neon-green),var(--neon-blue));
+  box-shadow:0 6px 18px rgba(57,255,136,.4);
+}
+.btn-timer-reset{
+  width:100%;
+  border:none;
+  border-radius:999px;
+  padding:11px 10px;
+  font-size:13.5px;
+  font-weight:800;
+  color:var(--sub-text);
+  cursor:pointer;
+  background:var(--input-bg);
+  border:2px dashed var(--border-soft);
+}
+
+/* ---------- ボタン共通 ---------- */
+.btn{
+  display:block;
+  width:100%;
+  border:none;
+  border-radius:999px;
+  font-size:17px;
+  font-weight:900;
+  padding:16px 10px;
+  cursor:pointer;
+  color:#fff;
+  letter-spacing:1px;
+  box-shadow:var(--shadow-soft);
+  transition:transform .12s ease, box-shadow .2s ease;
+}
+.btn:active{ transform:scale(.96); }
+.btn-main{
+  background:linear-gradient(90deg,var(--neon-pink),var(--neon-purple));
+  box-shadow:0 8px 24px rgba(167,66,255,.45);
+}
+.btn-main:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+  transform:none;
+}
+.btn-sub{
+  background:linear-gradient(90deg,var(--neon-blue),var(--neon-green));
+  box-shadow:0 8px 24px rgba(0,229,255,.35);
+  margin-top:10px;
+}
+.btn-row{ margin-top:6px; }
+
+/* 達成／残念ボタンを横並びで配置 */
+.judge-row{
+  display:flex;
+  gap:10px;
+  margin-top:10px;
+}
+.judge-row .btn{ margin-top:0; }
+.btn-achieve{
+  background:linear-gradient(90deg,var(--neon-green),var(--neon-blue));
+  color:#0d2b1c;
+}
+.btn-regret{
+  background:linear-gradient(90deg,#8b8b9e,#5b5b72);
+  color:#fff;
+}
+/* 判定済みボタンは押せなくなり、選ばれた方だけ強調表示する */
+.judge-row .btn:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+  transform:none;
+}
+.judge-row .btn.selected{
+  opacity:1;
+  box-shadow:0 0 0 3px rgba(255,255,255,.6) inset, var(--shadow-soft);
+}
+
+/* ---------- モーダル共通 ---------- */
+.modal-bg{
+  position:fixed; inset:0;
+  background:rgba(10,4,25,.55);
+  display:none;
+  align-items:flex-end;
+  justify-content:center;
+  z-index:80;
+  backdrop-filter:blur(2px);
+}
+.modal-bg.show{ display:flex; animation:fadeIn .2s ease; }
+@keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+
+.modal-box{
+  background:var(--card-bg);
+  color:var(--card-text);
+  width:100%;
+  max-width:520px;
+  max-height:86vh;
+  overflow-y:auto;
+  border-radius:26px 26px 0 0;
+  padding:18px 18px 26px;
+  box-shadow:0 -10px 40px rgba(0,0,0,.4);
+  animation:slideUp .25s cubic-bezier(.34,1.56,.64,1);
+}
+@media (min-width:600px){
+  .modal-bg{ align-items:center; }
+  .modal-box{ border-radius:26px; max-height:80vh; }
+}
+@keyframes slideUp{
+  from{ transform:translateY(40px); opacity:0; }
+  to{ transform:translateY(0); opacity:1; }
+}
+.modal-title{
+  font-size:18px;
+  font-weight:900;
+  margin:0 0 14px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.modal-close{
+  border:none; background:var(--input-bg);
+  width:34px; height:34px; border-radius:50%;
+  font-size:16px; cursor:pointer;
+  color:var(--card-text);
+}
+
+/* ---------- 設定項目 ---------- */
+.setting-block{
+  margin-bottom:18px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--border-soft);
+}
+.setting-block:last-child{ border-bottom:none; }
+.setting-title{
+  font-size:14px;
+  font-weight:800;
+  margin-bottom:8px;
+  color:var(--sub-text);
+}
+.option-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.option-chip{
+  flex:1 1 auto;
+  min-width:56px;
+  text-align:center;
+  padding:9px 10px;
+  border-radius:14px;
+  background:var(--input-bg);
+  border:2px solid transparent;
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+  color:var(--card-text);
+  user-select:none;
+}
+.option-chip.active{
+  border-color:var(--neon-purple);
+  background:linear-gradient(90deg,rgba(255,45,149,.18),rgba(0,229,255,.18));
+  color:var(--neon-purple);
+}
+body.dark .option-chip.active{ color:var(--neon-blue); }
+
+.fixed-note{
+  font-size:12.5px;
+  color:var(--sub-text);
+  background:var(--input-bg);
+  border-radius:12px;
+  padding:9px 12px;
+}
+
+.btn-danger{
+  width:100%;
+  border:none;
+  border-radius:14px;
+  padding:12px;
+  font-weight:800;
+  font-size:14px;
+  background:#ff3b5c;
+  color:#fff;
+  cursor:pointer;
+}
+
+/* ---------- 確認モーダル（全データ削除・ミッション削除など） ---------- */
+.modal-box-small{
+  max-width:420px;
+}
+.confirm-message{
+  font-size:14.5px;
+  line-height:1.7;
+  color:var(--card-text);
+  margin:0 0 18px;
+  white-space:pre-wrap;
+}
+.confirm-btn-row{
+  display:flex;
+  gap:10px;
+}
+.confirm-btn-row .btn-danger{
+  flex:1;
+  margin:0;
+}
+.btn-cancel-modal{
+  flex:1;
+  border:none;
+  border-radius:14px;
+  padding:12px;
+  font-weight:800;
+  font-size:14px;
+  background:var(--input-bg);
+  color:var(--card-text);
+  cursor:pointer;
+}
+
+/* ---------- 情報モーダル（履歴詳細など） ---------- */
+.info-body{
+  font-size:14.5px;
+  line-height:1.8;
+  color:var(--card-text);
+}
+.info-text{
+  font-weight:800;
+  margin-bottom:10px;
+  white-space:pre-wrap;
+}
+.info-sub{
+  font-size:12.5px;
+  color:var(--sub-text);
+}
+
+/* ---------- トースト通知 ---------- */
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:26px;
+  transform:translateX(-50%) translateY(20px);
+  background:var(--card-bg);
+  color:var(--card-text);
+  padding:12px 22px;
+  border-radius:999px;
+  box-shadow:var(--shadow-soft);
+  font-size:13.5px;
+  font-weight:800;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .25s ease, transform .25s ease;
+  z-index:100;
+  max-width:88vw;
+  text-align:center;
+}
+.toast.show{
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+
+/* ---------- 一覧共通（お気に入り／履歴／ミッション管理） ---------- */
+.list-empty{
+  text-align:center;
+  color:var(--sub-text);
+  font-size:13px;
+  padding:30px 10px;
+}
+.list-item{
+  background:var(--input-bg);
+  border-radius:16px;
+  padding:12px 14px;
+  margin-bottom:10px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.list-item-main{ flex:1; min-width:0; }
+.list-item-text{
+  font-size:14px;
+  font-weight:700;
+  word-break:break-word;
+}
+.list-item-sub{
+  font-size:11px;
+  color:var(--sub-text);
+  margin-top:3px;
+}
+.tag-secret{
+  display:inline-block;
+  font-size:10px;
+  font-weight:800;
+  color:#fff;
+  background:linear-gradient(90deg,var(--neon-pink),var(--neon-purple));
+  border-radius:8px;
+  padding:2px 6px;
+  margin-right:6px;
+}
+.icon-mini-btn{
+  border:none;
+  background:none;
+  font-size:20px;
+  cursor:pointer;
+  flex-shrink:0;
+  padding:4px;
+}
+
+/* ---------- ミッション追加フォーム ---------- */
+.add-form{
+  display:flex;
+  gap:8px;
+  margin-bottom:16px;
+}
+.add-input{
+  flex:1;
+  border-radius:14px;
+  border:2px solid var(--border-soft);
+  background:var(--input-bg);
+  color:var(--card-text);
+  padding:10px 12px;
+  font-size:14px;
+}
+.add-btn{
+  border:none;
+  border-radius:14px;
+  padding:0 18px;
+  background:linear-gradient(90deg,var(--neon-pink),var(--neon-purple));
+  color:#fff;
+  font-weight:800;
+  cursor:pointer;
+}
+
+/* ---------- タブ切替（お気に入りだけ抽選 等の一覧内タブは不要のため未使用だが将来拡張用） ---------- */
+.section-sub-label{
+  font-size:12px;
+  font-weight:800;
+  color:var(--sub-text);
+  margin:14px 0 8px;
+}
+
+/* ---------- フッター ---------- */
+.footer-note{
+  text-align:center;
+  font-size:11px;
+  color:var(--sub-text);
+  margin-top:26px;
+  opacity:.8;
+}
+
+/* スクロールバー軽め調整 */
+.modal-box::-webkit-scrollbar{ width:6px; }
+.modal-box::-webkit-scrollbar-thumb{ background:var(--border-soft); border-radius:6px; }
+</style>
+</head>
+<body>
+
+<!-- 紙吹雪描画用キャンバス（画面全体に固定表示） -->
+<canvas id="confettiCanvas"></canvas>
+
+<!-- シークレット決定時の中央演出テキスト -->
+<div class="secret-overlay" id="secretOverlay">
+  <div class="secret-overlay-text">
+    ★★★★★★★★★★<br>
+    シークレット！！<br>
+    ★★★★★★★★★★
+  </div>
+</div>
+
+<div class="app-wrap">
+
+  <!-- ===================== ヘッダー ===================== -->
+  <div class="header">
+    <div class="header-titles">
+      <div class="title">ライブ配信ミッションメーカー</div>
+      <p class="subtitle">ボタンを押すとランダムでミッションが表示されます。</p>
+    </div>
+    <div class="icon-bar">
+      <button class="icon-btn" id="btnOpenFavorites" title="お気に入り">⭐</button>
+      <button class="icon-btn" id="btnOpenHistory" title="履歴">🕘</button>
+      <button class="icon-btn" id="btnOpenManage" title="ミッション管理">📋</button>
+      <button class="icon-btn" id="btnOpenSettings" title="設定">⚙️</button>
+    </div>
+  </div>
+
+  <!-- ===================== 今日の記録 ===================== -->
+  <div class="stats-panel">
+    <div class="stat-item">
+      <div class="stat-num" id="statToday">0</div>
+      <div class="stat-label">今日クリア</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="statTotal">0</div>
+      <div class="stat-label">累計クリア</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="statRate">0%</div>
+      <div class="stat-label">クリア率</div>
+    </div>
+  </div>
+
+  <!-- ===================== メインカード ===================== -->
+  <div class="card-area">
+    <div class="mission-card" id="missionCard">
+      <div class="card-eyebrow" id="cardEyebrow">READY</div>
+      <div class="mission-text" id="missionText">ボタンを押してミッション抽選スタート！</div>
+      <button class="mission-star-btn" id="starBtn" title="お気に入り登録">★</button>
+    </div>
+  </div>
+
+  <!-- ===================== タイマー ===================== -->
+  <div class="timer-area" id="timerArea">
+    <div class="timer-label" id="timerLabel">準備ができたらタイマーをスタート</div>
+    <div class="timer-num" id="timerNum">05:00</div>
+    <div class="timer-controls">
+      <button class="btn btn-timer-start" id="btnTimerStart">タイマースタート</button>
+      <button class="btn btn-timer-reset" id="btnTimerReset" style="display:none;">やり直し</button>
+    </div>
+  </div>
+
+  <!-- ===================== 操作ボタン ===================== -->
+  <button class="btn btn-main" id="btnStart">スタート</button>
+
+  <div class="judge-row" id="judgeRow" style="display:none;">
+    <button class="btn btn-achieve" id="btnAchieve">達成！</button>
+    <button class="btn btn-regret" id="btnRegret">残念…</button>
+  </div>
+
+  <div class="footer-note">HTML1ファイルだけで動作 / データは端末内にのみ保存されます</div>
+</div>
+
+<!-- ===================== 設定モーダル ===================== -->
+<div class="modal-bg" id="modalSettings">
+  <div class="modal-box">
+    <div class="modal-title">
+      設定
+      <button class="modal-close" data-close="modalSettings">✕</button>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-title">タイマー</div>
+      <div class="option-row" id="optTimer">
+        <div class="option-chip" data-val="30">30秒</div>
+        <div class="option-chip" data-val="60">1分</div>
+        <div class="option-chip" data-val="180">3分</div>
+        <div class="option-chip" data-val="300">5分</div>
+        <div class="option-chip" data-val="600">10分</div>
+        <div class="option-chip" data-val="900">15分</div>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-title">効果音</div>
+      <div class="option-row" id="optSound">
+        <div class="option-chip" data-val="on">ON</div>
+        <div class="option-chip" data-val="off">OFF</div>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-title">紙吹雪</div>
+      <div class="option-row" id="optConfetti">
+        <div class="option-chip" data-val="on">ON</div>
+        <div class="option-chip" data-val="off">OFF</div>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-title">ダークモード</div>
+      <div class="option-row" id="optDark">
+        <div class="option-chip" data-val="on">ON</div>
+        <div class="option-chip" data-val="off">OFF</div>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-title">シークレット出現率</div>
+      <div class="option-row" id="optSecretRate">
+        <div class="option-chip" data-val="1">1%</div>
+        <div class="option-chip" data-val="2">2%</div>
+        <div class="option-chip" data-val="3">3%</div>
+        <div class="option-chip" data-val="5">5%</div>
+        <div class="option-chip" data-val="10">10%</div>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-title">お気に入りだけ抽選</div>
+      <div class="option-row" id="optFavOnly">
+        <div class="option-chip" data-val="on">ON</div>
+        <div class="option-chip" data-val="off">OFF</div>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-title">直近重複防止</div>
+      <div class="option-row" id="optAvoidDup">
+        <div class="option-chip" data-val="on">ON</div>
+        <div class="option-chip" data-val="off">OFF</div>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-title">履歴件数</div>
+      <div class="fixed-note">20件固定（自動で古い履歴から削除されます）</div>
+    </div>
+
+    <div class="setting-block">
+      <div class="setting-title">初期化</div>
+      <button class="btn-danger" id="btnResetAll">全データ削除</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== お気に入りモーダル ===================== -->
+<div class="modal-bg" id="modalFavorites">
+  <div class="modal-box">
+    <div class="modal-title">
+      お気に入り一覧
+      <button class="modal-close" data-close="modalFavorites">✕</button>
+    </div>
+    <div id="favoritesList"></div>
+  </div>
+</div>
+
+<!-- ===================== 履歴モーダル ===================== -->
+<div class="modal-bg" id="modalHistory">
+  <div class="modal-box">
+    <div class="modal-title">
+      抽選履歴（直近20件）
+      <button class="modal-close" data-close="modalHistory">✕</button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<!-- ===================== ミッション管理モーダル ===================== -->
+<div class="modal-bg" id="modalManage">
+  <div class="modal-box">
+    <div class="modal-title">
+      ミッション管理
+      <button class="modal-close" data-close="modalManage">✕</button>
+    </div>
+    <div class="add-form">
+      <input type="text" class="add-input" id="newMissionInput" placeholder="新しいミッションを入力">
+      <button class="add-btn" id="btnAddMission">追加</button>
+    </div>
+    <div class="section-sub-label">追加したミッション一覧（削除できます）</div>
+    <div id="manageList"></div>
+  </div>
+</div>
+
+<!-- ===================== 確認モーダル（削除・初期化など） ===================== -->
+<!-- ブラウザ標準のconfirm()はプレビュー環境等でブロックされ動作しないことがあるため、
+     アプリ内蔵のモーダルで確認を取る -->
+<div class="modal-bg" id="modalConfirm">
+  <div class="modal-box modal-box-small">
+    <div class="modal-title">確認</div>
+    <p class="confirm-message" id="confirmMessage"></p>
+    <div class="confirm-btn-row">
+      <button class="btn-cancel-modal" id="confirmCancelBtn">キャンセル</button>
+      <button class="btn-danger" id="confirmOkBtn">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 情報モーダル（履歴詳細など） ===================== -->
+<div class="modal-bg" id="modalInfo">
+  <div class="modal-box modal-box-small">
+    <div class="modal-title">
+      <span id="infoTitle">詳細</span>
+      <button class="modal-close" data-close="modalInfo">✕</button>
+    </div>
+    <div id="infoBody" class="info-body"></div>
+  </div>
+</div>
+
+<!-- ===================== トースト通知（完了メッセージなど） ===================== -->
+<div class="toast" id="toastMsg"></div>
+
+<script>
+/* =========================================================
+   ライブ配信ミッションメーカー - JavaScript
+   構成：
+   1. ミッションデータ（通常100個・シークレット10個）
+   2. 状態管理（localStorage読み書き）
+   3. 抽選ロジック
+   4. ルーレット演出・決定演出・シークレット演出
+   5. 紙吹雪（Canvas）
+   6. 効果音（Web Audio API）
+   7. タイマー
+   8. お気に入り／履歴／ミッション管理
+   9. 設定モーダル
+   10. 初期化処理
+========================================================= */
+
+/* ---------------------------------------------------------
+   1. ミッションデータ
+--------------------------------------------------------- */
+
+// 通常ミッション（100個）。id は "m001" 形式で管理する。
+const missions = [
+  "5分間、視聴者が指定した言葉を使わずにトークする",
+  "5分間、高音ボイスでしゃべり続ける",
+  "5分間、コメントで来た質問に全て全力で答える",
+  "5分間、好きな食べ物ベスト3を熱く語る",
+  "5分間、関西弁でトークする",
+  "5分間、視聴者の名前を10回呼ぶ",
+  "5分間、自分のちょっとした失敗談を1つ話す",
+  "5分間、早口言葉に挑戦する",
+  "5分間、モノマネを3つ披露する",
+  "5分間、好きな音楽を1曲アカペラで歌う",
+  "5分間、視聴者からのお題で即興コントをする",
+  "5分間、逆さまの言葉で話してみる",
+  "5分間、今日あった良いことを3つ話す",
+  "5分間、視聴者に感謝の気持ちを伝える",
+  "5分間、好きなアニメキャラのセリフを言う",
+  "5分間、変な顔選手権を開催する",
+  "5分間、腹筋を10回やる",
+  "5分間、スクワットを20回やる",
+  "5分間、変な声で自己紹介をする",
+  "5分間、視聴者が選んだ言葉でしりとりをする",
+  "5分間、好きな漫画のあらすじを1分で説明する",
+  "5分間、今の気分を絵文字だけで表現する",
+  "5分間、視聴者とじゃんけん対決をする",
+  "5分間、好きな映画のワンシーンを再現する",
+  "5分間、視聴者からの軽い悩み相談に答える",
+  "5分間、変な踊りを披露する",
+  "5分間、早口で自己紹介する",
+  "5分間、視聴者にありがとうを10回言う",
+  "5分間、好きな歌の替え歌を作る",
+  "5分間、お題に沿って即興で川柳を作る",
+  "5分間、視聴者のコメントを全部読み上げる",
+  "5分間、変顔で決めポーズを取る",
+  "5分間、一発芸を披露する",
+  "5分間、視聴者が選んだキャラのモノマネをする",
+  "5分間、好きなゲームの魅力を熱弁する",
+  "5分間、目を閉じたまま絵を描く",
+  "5分間、逆再生風にしゃべってみる",
+  "5分間、視聴者クイズを出題する",
+  "5分間、自分の好きなところを5つ言う",
+  "5分間、変な高さの声で歌う",
+  "5分間、視聴者と一緒に体操をする",
+  "5分間、好きな言葉を漢字で書いてみる",
+  "5分間、お気に入りグッズを紹介する",
+  "5分間、視聴者に一言ずつメッセージを送る",
+  "5分間、アドリブでラップをする",
+  "5分間、好きな芸能人のモノマネをする",
+  "5分間、視聴者が決めたテーマでフリートークする",
+  "5分間、変な効果音を口で再現する",
+  "5分間、好きな食べ物を実況しながら食べる真似をする",
+  "5分間、視聴者から出たお題で謎解きに挑戦する",
+  "5分間、自分の特技を披露する",
+  "5分間、好きなキャラになりきってしゃべる",
+  "5分間、視聴者に質問を10個する",
+  "5分間、変な歩き方選手権を開催する",
+  "5分間、お題ソングを即興で作曲する",
+  "5分間、視聴者のコメントで診断ゲームをする",
+  "5分間、好きな四字熟語を紹介する",
+  "5分間、変なポーズで1分間キープする",
+  "5分間、視聴者のリクエストに応える",
+  "5分間、好きな都道府県を熱く語る",
+  "5分間、小学生の頃の思い出を話す",
+  "5分間、モノマネしりとりに挑戦する",
+  "5分間、視聴者と早口言葉対決をする",
+  "5分間、好きな季節について語る",
+  "5分間、変な笑い方選手権を開催する",
+  "5分間、視聴者のコメントで即興小説を作る",
+  "5分間、自分の好きなお菓子ベスト5を発表する",
+  "5分間、変な自己紹介文を考える",
+  "5分間、好きな動物のモノマネをする",
+  "5分間、視聴者からもらった質問に本気で答える",
+  "5分間、ずっと敬語でしゃべる",
+  "5分間、好きな漢字を1文字選んで理由を話す",
+  "5分間、変な挨拶を5種類考える",
+  "5分間、視聴者と一緒に深呼吸をする",
+  "5分間、好きな数字にまつわるエピソードを話す",
+  "5分間、変な動きでダンスを踊る",
+  "5分間、視聴者のコメントを替え歌にしてみる",
+  "5分間、好きなキャッチコピーを自分で作る",
+  "5分間、変な声真似選手権を開催する",
+  "5分間、視聴者からの一言お題で漫才をする",
+  "5分間、好きな配信者・クリエイターを紹介する",
+  "5分間、変なタイトルで自己紹介する",
+  "5分間、視聴者と一緒にカウントダウンをする",
+  "5分間、好きな言葉遊びを紹介する",
+  "5分間、変な効果音クイズを出す",
+  "5分間、視聴者からのしりとりバトンを繋ぐ",
+  "5分間、好きな色について語る",
+  "5分間、変な決めポーズを考える",
+  "5分間、視聴者に向けて一言スピーチをする",
+  "5分間、好きな思い出を語る",
+  "5分間、変な早口ソングを歌う",
+  "5分間、視聴者と一緒にジェスチャーゲームをする",
+  "5分間、好きな言葉のなぞなぞを出す",
+  "5分間、変なタイミングで盛大に拍手する",
+  "5分間、視聴者からのお題でモノボケをする",
+  "5分間、好きな行事について語る",
+  "5分間、変な自己紹介ポーズを考える",
+  "5分間、視聴者のコメントで即興漫才をする",
+  "5分間、好きな趣味について熱く語る",
+  "5分間、配信を見てくれている人全員にお礼を言う"
+];
+
+// シークレットミッション（10個）。通常より豪華・特別感のある内容。
+const secretMissions = [
+  "5分間、視聴者全員の名前を叫んでお礼を言う",
+  "5分間、とっておきの十八番（おはこ）を披露する",
+  "5分間、とっておきのエピソードを1つ特別に話す",
+  "5分間、封印していた伝説の一発芸を解禁する",
+  "5分間、全力で叫びながら自己紹介する",
+  "5分間、視聴者と一緒に世界一周ダンスをする",
+  "5分間、封印していたモノマネを解禁する",
+  "5分間、神回確定の即興漫才をする",
+  "5分間、視聴者全員にスペシャルメッセージを送る",
+  "5分間、レジェンド級の一芸を披露する"
+];
+
+/* ---------------------------------------------------------
+   2. 状態管理（localStorage）
+--------------------------------------------------------- */
+
+const STORAGE_KEY = "liveMissionMaker_state_v1";
+
+// アプリの状態初期値。localStorageに保存が無ければこの値を使う。
+function getDefaultState(){
+  return {
+    settings:{
+      timerSeconds: 300,     // デフォルト5分
+      soundOn: true,
+      confettiOn: true,
+      darkMode: false,
+      secretRatePercent: 3,  // デフォルト3%
+      favoritesOnly: false,
+      avoidDuplicate: true
+    },
+    customMissions: [],      // { id, text }
+    favorites: [],           // お気に入りID配列（"m001" や "s01" や "c-xxxx"）
+    history: [],             // { id, text, isSecret, datetime }
+    stats:{
+      totalClear: 0,
+      totalSpin: 0,
+      todayDate: "",         // "YYYY-MM-DD"
+      todayClear: 0
+    },
+    recentIds: []             // 直近抽選ID（重複防止・除外対象の判定に使用）
+  };
+}
+
+let state = null;
+
+// localStorageから状態を読み込む。壊れていた場合はデフォルトに戻す。
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw){
+      state = getDefaultState();
+      return;
+    }
+    const parsed = JSON.parse(raw);
+    // 欠けているキーはデフォルト値で補完（バージョン変化への耐性を持たせる）
+    const def = getDefaultState();
+    state = Object.assign({}, def, parsed);
+    state.settings = Object.assign({}, def.settings, parsed.settings || {});
+    state.stats = Object.assign({}, def.stats, parsed.stats || {});
+    if(!Array.isArray(state.customMissions)) state.customMissions = [];
+    if(!Array.isArray(state.favorites)) state.favorites = [];
+    if(!Array.isArray(state.history)) state.history = [];
+    if(!Array.isArray(state.recentIds)) state.recentIds = [];
+  }catch(e){
+    console.error("状態の読み込みに失敗しました。初期状態を使用します。", e);
+    state = getDefaultState();
+  }
+}
+
+// 現在の状態をlocalStorageに保存する。
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){
+    console.error("状態の保存に失敗しました。", e);
+  }
+}
+
+/* ---------------------------------------------------------
+   ミッションID・テキストのヘルパー
+--------------------------------------------------------- */
+
+// 全ミッション（通常＋シークレット＋カスタム）を { id, text, isSecret } の配列にして返す
+function getAllMissionEntries(){
+  const list = [];
+  missions.forEach((text, i) => {
+    list.push({ id: "m" + String(i+1).padStart(3,"0"), text, isSecret:false });
+  });
+  secretMissions.forEach((text, i) => {
+    list.push({ id: "s" + String(i+1).padStart(2,"0"), text, isSecret:true });
+  });
+  state.customMissions.forEach(cm => {
+    list.push({ id: cm.id, text: cm.text, isSecret:false });
+  });
+  return list;
+}
+
+// IDからミッション情報を取得する
+function findMissionById(id){
+  return getAllMissionEntries().find(m => m.id === id) || null;
+}
+
+/* ---------------------------------------------------------
+   3. 抽選ロジック
+   ルール：
+   ・通常/シークレットの判定は「シークレット出現率」に従う
+   ・直近5件は抽選対象外（直近重複防止ONのとき）
+   ・候補不足なら除外を解除する
+   ・同じミッションが連続しないようにする
+   ・お気に入りだけ抽選 がONなら候補をお気に入りに限定する
+--------------------------------------------------------- */
+
+function pickMission(){
+  const isSecret = Math.random() * 100 < state.settings.secretRatePercent;
+
+  // 抽選対象プールを決定（通常 or シークレット）
+  let pool = isSecret
+    ? secretMissions.map((text,i)=>({ id:"s"+String(i+1).padStart(2,"0"), text, isSecret:true }))
+    : missions.map((text,i)=>({ id:"m"+String(i+1).padStart(3,"0"), text, isSecret:false }))
+        .concat(state.customMissions.map(cm=>({ id:cm.id, text:cm.text, isSecret:false })));
+
+  // 「お気に入りだけ抽選」がONの場合、候補をお気に入りに限定する（通常ミッションのみ対象）
+  if(state.settings.favoritesOnly && !isSecret){
+    const favPool = pool.filter(m => state.favorites.includes(m.id));
+    if(favPool.length > 0){
+      pool = favPool;
+    }
+    // お気に入りが0件の場合は全体プールのまま抽選する（候補不足のため解除）
+  }
+
+  // 直近重複防止：直近5件を除外。候補が無くなる場合は除外を解除する。
+  if(state.settings.avoidDuplicate){
+    const recent = state.recentIds.slice(-5);
+    const filtered = pool.filter(m => !recent.includes(m.id));
+    if(filtered.length > 0){
+      pool = filtered;
+    }
+    // 候補不足なら除外せず元のpoolのまま使用（＝解除）
+  }
+
+  // 直前と同じミッションが連続しないようにする（保険的チェック）
+  const lastId = state.recentIds[state.recentIds.length - 1];
+  if(pool.length > 1){
+    const noSame = pool.filter(m => m.id !== lastId);
+    if(noSame.length > 0) pool = noSame;
+  }
+
+  // ランダムに1件選択
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  return picked;
+}
+
+// 抽選結果を「直近ID」に記録する（最大20件保持すれば十分なので少し多めに保持）
+function pushRecentId(id){
+  state.recentIds.push(id);
+  if(state.recentIds.length > 20){
+    state.recentIds.shift();
+  }
+}
+
+/* ---------------------------------------------------------
+   4. ルーレット演出・決定演出
+--------------------------------------------------------- */
+
+let isSpinning = false;
+
+const missionCardEl = document.getElementById("missionCard");
+const missionTextEl = document.getElementById("missionText");
+const cardEyebrowEl = document.getElementById("cardEyebrow");
+const starBtnEl = document.getElementById("starBtn");
+const btnStartEl = document.getElementById("btnStart");
+const judgeRowEl = document.getElementById("judgeRow");
+const btnAchieveEl = document.getElementById("btnAchieve");
+const btnRegretEl = document.getElementById("btnRegret");
+const secretOverlayEl = document.getElementById("secretOverlay");
+
+let currentResultId = null;   // 現在カードに表示されているミッションのID
+let spinToken = 0;            // 現在有効なスピンを識別するトークン（連打などでの競合防止）
+
+// スタートボタン押下時の処理（ミッションの抽選を開始する）
+function onStartClick(){
+  if(isSpinning) return;
+  playSound("click");
+  startSpin();
+}
+
+// ルーレット演出を開始する
+function startSpin(){
+  spinToken += 1;
+  const myToken = spinToken; // このスピン専用の識別子
+
+  isSpinning = true;
+  btnStartEl.disabled = true;
+  judgeRowEl.style.display = "none";
+  resetJudgeButtons();
+
+  // 新しく抽選を始めるので、前回のタイマー（動作中であれば）は止めて非表示に戻す
+  stopTimer();
+  timerAreaEl.classList.remove("show");
+
+  missionCardEl.classList.remove("decided","secret-card");
+  missionCardEl.classList.add("spinning");
+  cardEyebrowEl.textContent = "抽選中…";
+  starBtnEl.style.visibility = "hidden";
+
+  // 最終結果を先に決定しておき、アニメーションはその結果に向けて減速していく
+  const result = pickMission();
+
+  // アニメーション用の候補プール（通常ミッションからランダム表示。テンポ重視で通常ミッションのみ使用）
+  const flickerPool = missions;
+
+  let elapsed = 0;
+  const totalDuration = 2000; // 約2秒間の高速切替
+  let delay = 45;              // 初速（ミリ秒）
+
+  function tick(){
+    if(myToken !== spinToken) return; // 途中で新しいスピンが始まっていたら何もしない
+
+    // ランダムな文言をパラパラ表示（結果決定前の演出）
+    const randomText = flickerPool[Math.floor(Math.random() * flickerPool.length)];
+    missionTextEl.textContent = randomText;
+
+    elapsed += delay;
+    delay += 18; // 少しずつ間隔を伸ばして減速させる
+
+    if(elapsed < totalDuration){
+      setTimeout(tick, delay);
+    }else{
+      finishSpin(result, myToken);
+    }
+  }
+  tick();
+}
+
+// ルーレット停止・ミッション決定処理
+function finishSpin(result, myToken){
+  if(myToken !== spinToken) return; // すでに次のスピンが始まっていたら反映しない
+
+  isSpinning = false;
+  missionCardEl.classList.remove("spinning");
+  missionTextEl.textContent = result.text;
+  currentResultId = result.id;
+
+  // 履歴・統計の更新（お題が決まった時点で1回分としてカウントする）
+  pushRecentId(result.id);
+  addHistoryEntry(result);
+  state.stats.totalSpin += 1;
+  saveState();
+  renderStats();
+
+  // お気に入りボタンの状態を更新
+  starBtnEl.style.visibility = "visible";
+  updateStarButton();
+
+  if(result.isSecret){
+    showSecretResult();
+  }else{
+    showNormalResult();
+  }
+
+  btnStartEl.disabled = false;
+  btnStartEl.textContent = "もう一度回す";
+  judgeRowEl.style.display = "flex"; // 「達成／残念」はいつでも判定できるように表示しておく
+
+  // お題が決まったので、ここで初めてタイマーを「スタート待ち」の状態で表示する
+  // （カウントダウン自体は「タイマースタート」ボタンを押すまで始まらない）
+  prepareTimerForNewMission();
+}
+
+// カード・ボタン類を「抽選前」の状態に戻す共通処理（全データ初期化などから呼び出す）
+function resetToReadyState(){
+  spinToken += 1; // 実行中の演出があれば無効化する
+  isSpinning = false;
+  stopTimer();
+
+  missionCardEl.classList.remove("spinning","decided","secret-card");
+  document.body.classList.remove("secret-bg");
+  secretOverlayEl.classList.remove("show");
+
+  missionTextEl.textContent = "ボタンを押してミッション抽選スタート！";
+  cardEyebrowEl.textContent = "READY";
+  starBtnEl.style.visibility = "hidden";
+  currentResultId = null;
+
+  btnStartEl.disabled = false;
+  btnStartEl.textContent = "スタート";
+  judgeRowEl.style.display = "none";
+  resetJudgeButtons();
+
+  timerAreaEl.classList.remove("show");
+}
+
+// 達成／残念ボタンを初期状態（未選択・押下可能）に戻す
+function resetJudgeButtons(){
+  btnAchieveEl.disabled = false;
+  btnRegretEl.disabled = false;
+  btnAchieveEl.classList.remove("selected");
+  btnRegretEl.classList.remove("selected");
+}
+
+// 通常ミッション決定時の演出
+function showNormalResult(){
+  cardEyebrowEl.textContent = "MISSION";
+  missionCardEl.classList.add("decided");
+  playSound("decide");
+  if(state.settings.confettiOn){
+    spawnConfetti(90);
+  }
+  setTimeout(()=> missionCardEl.classList.remove("decided"), 600);
+}
+
+// シークレットミッション決定時の演出
+function showSecretResult(){
+  cardEyebrowEl.textContent = "★ SECRET ★";
+  missionCardEl.classList.add("secret-card");
+  document.body.classList.add("secret-bg");
+  secretOverlayEl.classList.add("show");
+  playSound("secret");
+
+  if(state.settings.confettiOn){
+    spawnConfetti(220);
+  }
+
+  // シークレット演出は2.4秒ほどで元に戻す
+  setTimeout(()=>{
+    secretOverlayEl.classList.remove("show");
+    document.body.classList.remove("secret-bg");
+    missionCardEl.classList.remove("secret-card");
+  }, 2400);
+}
+
+// お気に入りボタンの見た目を、現在表示中ミッションの状態に合わせて更新
+function updateStarButton(){
+  if(!currentResultId) return;
+  const active = state.favorites.includes(currentResultId);
+  starBtnEl.classList.toggle("active", active);
+}
+
+// お気に入りボタン押下時：登録/解除をトグルする
+function onStarClick(){
+  if(!currentResultId) return;
+  toggleFavorite(currentResultId);
+  updateStarButton();
+  playSound("click");
+}
+
+/* ---------------------------------------------------------
+   5. 紙吹雪（Canvasのみで実装）
+--------------------------------------------------------- */
+
+const confettiCanvas = document.getElementById("confettiCanvas");
+const ctx = confettiCanvas.getContext("2d");
+let confettiParticles = [];
+let confettiAnimId = null;
+
+function resizeCanvas(){
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+const confettiColors = ["#ff2d95","#00e5ff","#a742ff","#ffe600","#39ff88","#ff6ec4"];
+
+// 紙吹雪パーティクルを生成してアニメーションを開始する
+function spawnConfetti(count){
+  for(let i=0; i<count; i++){
+    confettiParticles.push({
+      x: Math.random() * confettiCanvas.width,
+      y: -20 - Math.random()*200,
+      w: 6 + Math.random()*6,
+      h: 8 + Math.random()*10,
+      color: confettiColors[Math.floor(Math.random()*confettiColors.length)],
+      vy: 2 + Math.random()*3.5,
+      vx: -1.5 + Math.random()*3,
+      rotation: Math.random()*360,
+      vr: -8 + Math.random()*16,
+      life: 0,
+      maxLife: 140 + Math.random()*60
+    });
+  }
+  if(!confettiAnimId){
+    confettiAnimId = requestAnimationFrame(animateConfetti);
+  }
+}
+
+// 紙吹雪の毎フレーム更新・描画
+function animateConfetti(){
+  ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+
+  confettiParticles.forEach(p=>{
+    p.x += p.vx;
+    p.y += p.vy;
+    p.rotation += p.vr;
+    p.life += 1;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rotation * Math.PI/180);
+    const alpha = Math.max(0, 1 - p.life / p.maxLife);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+    ctx.restore();
+  });
+
+  // 寿命が尽きた/画面外に出たパーティクルを除去
+  confettiParticles = confettiParticles.filter(p =>
+    p.life < p.maxLife && p.y < confettiCanvas.height + 40
+  );
+
+  if(confettiParticles.length > 0){
+    confettiAnimId = requestAnimationFrame(animateConfetti);
+  }else{
+    confettiAnimId = null;
+    ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+  }
+}
+
+/* ---------------------------------------------------------
+   6. 効果音（Web Audio API のみを使用。外部音源は一切使わない）
+--------------------------------------------------------- */
+
+let audioCtx = null;
+
+// AudioContextは初回のユーザー操作時に生成する（ブラウザの自動再生制限対策）
+function ensureAudioContext(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) audioCtx = new AC();
+  }
+  if(audioCtx && audioCtx.state === "suspended"){
+    audioCtx.resume();
+  }
+}
+
+// type: "click" | "decide" | "secret"
+function playSound(type){
+  if(!state.settings.soundOn) return;
+  ensureAudioContext();
+  if(!audioCtx) return;
+
+  const now = audioCtx.currentTime;
+
+  if(type === "click"){
+    playTone(880, now, 0.08, "square", 0.05);
+  }else if(type === "decide"){
+    // 決定音：上昇する2音
+    playTone(660, now, 0.12, "triangle", 0.12);
+    playTone(990, now + 0.10, 0.18, "triangle", 0.12);
+  }else if(type === "secret"){
+    // シークレット音：華やかなファンファーレ風の連続音
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((freq, i)=>{
+      playTone(freq, now + i*0.09, 0.22, "sawtooth", 0.09);
+    });
+  }
+}
+
+// 単音を鳴らすヘルパー関数
+function playTone(freq, startTime, duration, type, volume){
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(volume, startTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.02);
+}
+
+/* ---------------------------------------------------------
+   7. タイマー
+--------------------------------------------------------- */
+
+let timerInterval = null;
+let timerRemaining = 0;
+
+const timerAreaEl = document.getElementById("timerArea");
+const timerNumEl = document.getElementById("timerNum");
+const timerLabelEl = document.getElementById("timerLabel");
+const btnTimerStartEl = document.getElementById("btnTimerStart");
+const btnTimerResetEl = document.getElementById("btnTimerReset");
+
+// お題（ミッション）が決まった直後に呼ばれる。
+// この時点ではカウントダウンは始めず、「タイマースタート」ボタンを押すまで待機状態にする。
+function prepareTimerForNewMission(){
+  stopTimer();
+  timerRemaining = state.settings.timerSeconds;
+  timerAreaEl.classList.add("show");
+  timerLabelEl.textContent = "準備ができたらタイマーをスタート";
+  timerNumEl.classList.remove("finished");
+  updateTimerDisplay();
+
+  btnTimerStartEl.style.display = "block";
+  btnTimerResetEl.style.display = "none";
+}
+
+// 「タイマースタート」ボタン押下時：ここで初めてカウントダウンが始まる
+function onTimerStartClick(){
+  playSound("click");
+  timerLabelEl.textContent = "残り時間";
+  btnTimerStartEl.style.display = "none";
+  btnTimerResetEl.style.display = "block";
+  startTimer(state.settings.timerSeconds);
+}
+
+// 「やり直し」ボタン押下時：タイマースタートを押し間違えた場合などに、
+// カウントダウンを止めて「スタート待ち」の状態（満タンの残り時間）に戻す
+function onTimerResetClick(){
+  playSound("click");
+  stopTimer();
+  timerRemaining = state.settings.timerSeconds;
+  timerNumEl.classList.remove("finished");
+  updateTimerDisplay();
+  timerLabelEl.textContent = "準備ができたらタイマーをスタート";
+  btnTimerStartEl.style.display = "block";
+  btnTimerResetEl.style.display = "none";
+}
+
+// タイマーのカウントダウンを開始する（秒数指定）
+function startTimer(seconds){
+  stopTimer();
+  timerRemaining = seconds;
+  updateTimerDisplay();
+
+  timerInterval = setInterval(()=>{
+    timerRemaining -= 1;
+    if(timerRemaining <= 0){
+      timerRemaining = 0;
+      updateTimerDisplay();
+      finishTimer();
+    }else{
+      updateTimerDisplay();
+    }
+  }, 1000);
+}
+
+// タイマーを停止する（次の抽選開始時などに呼ぶ）
+function stopTimer(){
+  if(timerInterval){
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+// mm:ss 形式で残り時間を表示する
+function updateTimerDisplay(){
+  const m = Math.floor(timerRemaining / 60);
+  const s = timerRemaining % 60;
+  timerNumEl.textContent = String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+}
+
+// タイマー終了時の処理
+function finishTimer(){
+  stopTimer();
+  timerLabelEl.textContent = "";
+  timerNumEl.textContent = "ミッション終了！";
+  timerNumEl.classList.add("finished");
+  // 終了後はボタンを両方隠す（再挑戦したい場合は「もう一度回す」で新しいお題から）
+  btnTimerStartEl.style.display = "none";
+  btnTimerResetEl.style.display = "none";
+}
+
+/* ---------------------------------------------------------
+   8. お気に入り／履歴／ミッション管理
+--------------------------------------------------------- */
+
+// ---- お気に入り ----
+
+function toggleFavorite(id){
+  const idx = state.favorites.indexOf(id);
+  if(idx >= 0){
+    state.favorites.splice(idx, 1);
+  }else{
+    state.favorites.push(id);
+  }
+  saveState();
+  renderFavoritesList();
+}
+
+function renderFavoritesList(){
+  const container = document.getElementById("favoritesList");
+  container.innerHTML = "";
+
+  if(state.favorites.length === 0){
+    container.innerHTML = '<div class="list-empty">まだお気に入りはありません。<br>ミッションカードの★ボタンで登録できます。</div>';
+    return;
+  }
+
+  state.favorites.forEach(id=>{
+    const m = findMissionById(id);
+    if(!m) return; // 削除済みミッションはスキップ
+
+    const item = document.createElement("div");
+    item.className = "list-item";
+    item.innerHTML = `
+      <div class="list-item-main">
+        <div class="list-item-text">${m.isSecret ? '<span class="tag-secret">SECRET</span>' : ""}${escapeHtml(m.text)}</div>
+      </div>
+      <button class="icon-mini-btn" data-fav-remove="${m.id}" title="お気に入り解除">★</button>
+    `;
+    container.appendChild(item);
+  });
+
+  // 解除ボタンにイベントを付与
+  container.querySelectorAll("[data-fav-remove]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      toggleFavorite(btn.getAttribute("data-fav-remove"));
+      if(currentResultId) updateStarButton();
+    });
+  });
+}
+
+// ---- 履歴 ----
+
+// 抽選結果を履歴に追加する（新しい順・最大20件）
+function addHistoryEntry(result){
+  const now = new Date();
+  const datetime = formatDateTime(now);
+
+  state.history.unshift({
+    id: result.id,
+    text: result.text,
+    isSecret: result.isSecret,
+    datetime
+  });
+
+  // 20件を超えたら古いものを削除
+  if(state.history.length > 20){
+    state.history = state.history.slice(0, 20);
+  }
+}
+
+function formatDateTime(d){
+  const y = d.getFullYear();
+  const mo = String(d.getMonth()+1).padStart(2,"0");
+  const da = String(d.getDate()).padStart(2,"0");
+  const h = String(d.getHours()).padStart(2,"0");
+  const mi = String(d.getMinutes()).padStart(2,"0");
+  return `${y}/${mo}/${da} ${h}:${mi}`;
+}
+
+function renderHistoryList(){
+  const container = document.getElementById("historyList");
+  container.innerHTML = "";
+
+  if(state.history.length === 0){
+    container.innerHTML = '<div class="list-empty">まだ抽選履歴はありません。</div>';
+    return;
+  }
+
+  state.history.forEach((h, i)=>{
+    const item = document.createElement("div");
+    item.className = "list-item";
+    item.style.cursor = "pointer";
+    item.innerHTML = `
+      <div class="list-item-main">
+        <div class="list-item-text">${h.isSecret ? '<span class="tag-secret">SECRET</span>' : ""}${escapeHtml(h.text)}</div>
+        <div class="list-item-sub">${h.datetime}</div>
+      </div>
+    `;
+    // クリックで内容を情報モーダルに表示（簡易詳細表示）
+    item.addEventListener("click", ()=>{
+      showInfo(
+        h.isSecret ? "★ シークレット ★" : "ミッション詳細",
+        `<div class="info-text">${escapeHtml(h.text)}</div><div class="info-sub">抽選日時：${escapeHtml(h.datetime)}</div>`
+      );
+    });
+    container.appendChild(item);
+  });
+}
+
+// ---- ミッション管理（追加・削除） ----
+
+function addCustomMission(text){
+  let trimmed = text.trim();
+  if(!trimmed) return;
+
+  // 他のミッションと表記を揃えるため、先頭に「5分間、」が無ければ自動で付与する
+  if(!trimmed.startsWith("5分間、")){
+    trimmed = "5分間、" + trimmed;
+  }
+
+  const newId = "c-" + Date.now();
+  state.customMissions.push({ id:newId, text:trimmed });
+  saveState();
+  renderManageList();
+}
+
+function deleteCustomMission(id){
+  const target = state.customMissions.find(m=>m.id === id);
+  if(!target) return;
+
+  showConfirm(`「${target.text}」を削除しますか？この操作は取り消せません。`, ()=>{
+    state.customMissions = state.customMissions.filter(m=>m.id !== id);
+    // お気に入り・直近リストからも除去
+    state.favorites = state.favorites.filter(fid=>fid !== id);
+    state.recentIds = state.recentIds.filter(rid=>rid !== id);
+    saveState();
+    renderManageList();
+    renderFavoritesList();
+    showToast("削除しました。");
+  });
+}
+
+function renderManageList(){
+  const container = document.getElementById("manageList");
+  container.innerHTML = "";
+
+  if(state.customMissions.length === 0){
+    container.innerHTML = '<div class="list-empty">追加したミッションはまだありません。</div>';
+    return;
+  }
+
+  state.customMissions.forEach(m=>{
+    const item = document.createElement("div");
+    item.className = "list-item";
+    item.innerHTML = `
+      <div class="list-item-main">
+        <div class="list-item-text">${escapeHtml(m.text)}</div>
+      </div>
+      <button class="icon-mini-btn" data-del="${m.id}" title="削除">🗑️</button>
+    `;
+    container.appendChild(item);
+  });
+
+  container.querySelectorAll("[data-del]").forEach(btn=>{
+    btn.addEventListener("click", ()=> deleteCustomMission(btn.getAttribute("data-del")));
+  });
+}
+
+// HTMLエスケープ（ユーザー入力をそのまま挿入しないための簡易対策）
+function escapeHtml(str){
+  return String(str)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#39;");
+}
+
+/* ---------------------------------------------------------
+   9. 設定モーダル
+--------------------------------------------------------- */
+
+// 各設定項目の選択肢(chip)を、現在のstateに合わせてハイライトする
+function renderSettingsUI(){
+  setChipActive("optTimer", String(state.settings.timerSeconds));
+  setChipActive("optSound", state.settings.soundOn ? "on" : "off");
+  setChipActive("optConfetti", state.settings.confettiOn ? "on" : "off");
+  setChipActive("optDark", state.settings.darkMode ? "on" : "off");
+  setChipActive("optSecretRate", String(state.settings.secretRatePercent));
+  setChipActive("optFavOnly", state.settings.favoritesOnly ? "on" : "off");
+  setChipActive("optAvoidDup", state.settings.avoidDuplicate ? "on" : "off");
+}
+
+function setChipActive(containerId, val){
+  const container = document.getElementById(containerId);
+  container.querySelectorAll(".option-chip").forEach(chip=>{
+    chip.classList.toggle("active", chip.getAttribute("data-val") === val);
+  });
+}
+
+// 設定chip群にクリックイベントを一括で設定する
+function bindSettingChips(){
+  bindChipGroup("optTimer", val => { state.settings.timerSeconds = parseInt(val,10); });
+  bindChipGroup("optSound", val => { state.settings.soundOn = (val === "on"); });
+  bindChipGroup("optConfetti", val => { state.settings.confettiOn = (val === "on"); });
+  bindChipGroup("optDark", val => {
+    state.settings.darkMode = (val === "on");
+    applyDarkMode();
+  });
+  bindChipGroup("optSecretRate", val => { state.settings.secretRatePercent = parseInt(val,10); });
+  bindChipGroup("optFavOnly", val => { state.settings.favoritesOnly = (val === "on"); });
+  bindChipGroup("optAvoidDup", val => { state.settings.avoidDuplicate = (val === "on"); });
+}
+
+function bindChipGroup(containerId, onChange){
+  const container = document.getElementById(containerId);
+  container.querySelectorAll(".option-chip").forEach(chip=>{
+    chip.addEventListener("click", ()=>{
+      const val = chip.getAttribute("data-val");
+      onChange(val);
+      saveState();
+      renderSettingsUI();
+      playSound("click");
+    });
+  });
+}
+
+// ダークモードの見た目反映
+function applyDarkMode(){
+  document.body.classList.toggle("dark", !!state.settings.darkMode);
+}
+
+// 全データ削除
+function resetAllData(){
+  showConfirm(
+    "全てのデータ（設定・追加ミッション・お気に入り・履歴・記録）を削除します。この操作は取り消せません。よろしいですか？",
+    ()=>{
+      localStorage.removeItem(STORAGE_KEY);
+      state = getDefaultState();
+      saveState();
+
+      applyDarkMode();
+      renderSettingsUI();
+      renderFavoritesList();
+      renderHistoryList();
+      renderManageList();
+      renderStats();
+
+      resetToReadyState();
+
+      showToast("初期化しました。");
+    }
+  );
+}
+
+/* ---------------------------------------------------------
+   今日の記録・クリアボタン
+--------------------------------------------------------- */
+
+function getTodayString(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+// 日付が変わっていたら「今日クリア」をリセットする
+function refreshTodayIfNeeded(){
+  const today = getTodayString();
+  if(state.stats.todayDate !== today){
+    state.stats.todayDate = today;
+    state.stats.todayClear = 0;
+    saveState();
+  }
+}
+
+// 「達成！」ボタン：実際にミッションを達成できたときのみ押してもらう
+function onAchieveClick(){
+  if(btnAchieveEl.disabled) return;
+  refreshTodayIfNeeded();
+  state.stats.todayClear += 1;
+  state.stats.totalClear += 1;
+  saveState();
+  renderStats();
+  playSound("click");
+  if(state.settings.confettiOn){
+    spawnConfetti(60);
+  }
+  finalizeJudgement("achieve");
+}
+
+// 「残念…」ボタン：達成できなかったときに押す（クリア数には加算しない）
+function onRegretClick(){
+  if(btnRegretEl.disabled) return;
+  playSound("click");
+  finalizeJudgement("regret");
+}
+
+// 達成／残念どちらかが選ばれた後の共通処理：ボタンを押せなくし、選ばれた方を強調表示する
+function finalizeJudgement(kind){
+  btnAchieveEl.disabled = true;
+  btnRegretEl.disabled = true;
+  if(kind === "achieve"){
+    btnAchieveEl.classList.add("selected");
+  }else{
+    btnRegretEl.classList.add("selected");
+  }
+}
+
+function renderStats(){
+  refreshTodayIfNeeded();
+  document.getElementById("statToday").textContent = state.stats.todayClear;
+  document.getElementById("statTotal").textContent = state.stats.totalClear;
+
+  const rate = state.stats.totalSpin > 0
+    ? Math.round((state.stats.totalClear / state.stats.totalSpin) * 100)
+    : 0;
+  document.getElementById("statRate").textContent = rate + "%";
+}
+
+/* ---------------------------------------------------------
+   10. モーダル開閉共通処理
+--------------------------------------------------------- */
+
+function openModal(id){
+  document.getElementById(id).classList.add("show");
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove("show");
+}
+
+// ---- 確認モーダル（window.confirm()の代替） ----
+// プレビュー環境やアプリ埋め込みなど、ブラウザ標準のconfirm()/alert()が
+// ブロックされて動かない環境があるため、アプリ内蔵のモーダルで代用する。
+let pendingConfirmCallback = null;
+
+function showConfirm(message, onConfirmYes){
+  document.getElementById("confirmMessage").textContent = message;
+  pendingConfirmCallback = onConfirmYes;
+  openModal("modalConfirm");
+}
+
+// ---- 情報モーダル（window.alert()の代替・詳細表示用） ----
+function showInfo(title, bodyHtml){
+  document.getElementById("infoTitle").textContent = title;
+  document.getElementById("infoBody").innerHTML = bodyHtml;
+  openModal("modalInfo");
+}
+
+// ---- トースト通知（短い完了メッセージの表示用） ----
+let toastTimer = null;
+function showToast(message){
+  const toast = document.getElementById("toastMsg");
+  toast.textContent = message;
+  toast.classList.add("show");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> toast.classList.remove("show"), 2200);
+}
+
+function bindModalEvents(){
+  document.getElementById("btnOpenFavorites").addEventListener("click", ()=>{
+    renderFavoritesList();
+    openModal("modalFavorites");
+  });
+  document.getElementById("btnOpenHistory").addEventListener("click", ()=>{
+    renderHistoryList();
+    openModal("modalHistory");
+  });
+  document.getElementById("btnOpenManage").addEventListener("click", ()=>{
+    renderManageList();
+    openModal("modalManage");
+  });
+  document.getElementById("btnOpenSettings").addEventListener("click", ()=>{
+    renderSettingsUI();
+    openModal("modalSettings");
+  });
+
+  // 確認モーダルのOK／キャンセル（一度だけバインドし、pendingConfirmCallbackを都度差し替えて使う）
+  document.getElementById("confirmOkBtn").addEventListener("click", ()=>{
+    closeModal("modalConfirm");
+    const cb = pendingConfirmCallback;
+    pendingConfirmCallback = null;
+    if(cb) cb();
+  });
+  document.getElementById("confirmCancelBtn").addEventListener("click", ()=>{
+    closeModal("modalConfirm");
+    pendingConfirmCallback = null;
+  });
+
+  // 閉じるボタン（data-close属性で対象モーダルIDを指定）
+  document.querySelectorAll("[data-close]").forEach(btn=>{
+    btn.addEventListener("click", ()=> closeModal(btn.getAttribute("data-close")));
+  });
+
+  // 背景クリックでも閉じる（確認モーダルの場合は保留中のコールバックも破棄する）
+  document.querySelectorAll(".modal-bg").forEach(bg=>{
+    bg.addEventListener("click", (e)=>{
+      if(e.target === bg){
+        bg.classList.remove("show");
+        if(bg.id === "modalConfirm"){
+          pendingConfirmCallback = null;
+        }
+      }
+    });
+  });
+}
+
+/* ---------------------------------------------------------
+   11. 初期化処理
+--------------------------------------------------------- */
+
+function initApp(){
+  loadState();
+  applyDarkMode();
+
+  // 初回起動時、日付を今日にセットしておく
+  refreshTodayIfNeeded();
+
+  bindModalEvents();
+  bindSettingChips();
+  renderSettingsUI();
+  renderStats();
+
+  // メインボタン群
+  btnStartEl.addEventListener("click", onStartClick);
+  btnAchieveEl.addEventListener("click", onAchieveClick);
+  btnRegretEl.addEventListener("click", onRegretClick);
+  btnTimerStartEl.addEventListener("click", onTimerStartClick);
+  btnTimerResetEl.addEventListener("click", onTimerResetClick);
+  starBtnEl.addEventListener("click", onStarClick);
+  starBtnEl.style.visibility = "hidden";
+
+  // ミッション追加フォーム
+  document.getElementById("btnAddMission").addEventListener("click", ()=>{
+    const input = document.getElementById("newMissionInput");
+    addCustomMission(input.value);
+    input.value = "";
+    playSound("click");
+  });
+  document.getElementById("newMissionInput").addEventListener("keydown",(e)=>{
+    if(e.key === "Enter"){
+      addCustomMission(e.target.value);
+      e.target.value = "";
+      playSound("click");
+    }
+  });
+
+  // 初期化ボタン
+  document.getElementById("btnResetAll").addEventListener("click", resetAllData);
+
+  saveState();
+}
+
+// DOM読み込み完了後にアプリを起動
+document.addEventListener("DOMContentLoaded", initApp);
+</script>
+</body>
+</html>
