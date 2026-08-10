@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>カスタムルーレット</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+            box-sizing: border-box;
+            padding: 10px;
+            overflow: hidden;
+        }
+        
+        /* 画面に合わせてサイズが変わるコンテナ */
+        .roulette-container {
+            position: relative;
+            width: 70vmin;
+            height: 70vmin;
+            max-width: 550px;
+            max-height: 550px;
+            margin-bottom: 20px;
+        }
+        
+        /* 矢印 */
+        .arrow {
+            position: absolute;
+            top: -4%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: calc(1.5vmin + 5px) solid transparent;
+            border-right: calc(1.5vmin + 5px) solid transparent;
+            border-top: calc(3vmin + 10px) solid #ff4757;
+            z-index: 10;
+        }
+        
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        /* ボタンエリア */
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+        button {
+            padding: 12px 35px;
+            font-size: clamp(16px, 4vw, 20px);
+            font-weight: bold;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        #startBtn { background-color: #2ed573; color: white; }
+        #startBtn:hover { background-color: #26af5f; }
+        #startBtn:disabled { background-color: #cccccc; cursor: not-allowed; }
+
+        #stopBtn { background-color: #ff4757; color: white; }
+        #stopBtn:hover { background-color: #e04050; }
+        #stopBtn:disabled { background-color: #cccccc; cursor: not-allowed; }
+
+        #configBtn { background-color: #1e90ff; color: white; }
+        #configBtn:hover { background-color: #1c84eb; }
+        #configBtn:disabled { background-color: #cccccc; cursor: not-allowed; }
+
+        #result {
+            margin-top: 10px;
+            font-size: clamp(20px, 5vw, 28px);
+            font-weight: bold;
+            color: #333;
+            height: 35px;
+            text-align: center;
+        }
+
+        /* 設定画面（モーダルポップアップ） */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 25px;
+            border-radius: 15px;
+            width: 85%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .modal h2 { margin-top: 0; font-size: 22px; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group select { padding: 8px; font-size: 16px; width: 100%; border-radius: 5px; border: 1px solid #ccc; }
+        
+        /* 名前入力欄のリスト */
+        #nameInputsContainer {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .name-input-wrapper { display: flex; align-items: center; gap: 10px; }
+        .name-input-wrapper span { font-weight: bold; width: 30px; }
+        .name-input-wrapper input { flex: 1; padding: 8px; font-size: 16px; border: 1px solid #ccc; border-radius: 5px; }
+
+        #saveConfigBtn { background-color: #2ed573; color: white; width: 100%; border-radius: 10px; padding: 12px; }
+    </style>
+</head>
+<body>
+    <h1>正統派ルーレット</h1>
+    <div class="roulette-container">
+        <div class="arrow"></div>
+        <canvas id="wheel" width="1000" height="1000"></canvas>
+    </div>
+
+    <div class="controls">
+        <button id="startBtn">スタート</button>
+        <button id="stopBtn" disabled>ストップ</button>
+        <button id="configBtn">設定</button>
+    </div>
+
+    <div id="result"></div>
+
+    <div id="configModal" class="modal">
+        <div class="modal-content">
+            <h2>ルーレットの設定</h2>
+            <div class="form-group">
+                <label for="segmentCount">分割数 (人数):</label>
+                <select id="segmentCount"></select>
+            </div>
+            <div id="nameInputsContainer">
+                </div>
+            <button id="saveConfigBtn">確定して閉じる</button>
+        </div>
+    </div>
+
+    <script>
+        let names = ["入力してください", "入力してください", "入力してください", "入力してください", "入力してください", "入力してください", "入力してください", "入力してください"];
+        const colors = [
+            "#ff6b6b", "#feca57", "#1dd1a1", "#54a0ff", "#5f27cd", "#ff9ff3", "#00d2d3", "#ff9f43",
+            "#ff6b81", "#ffa502", "#2ed573", "#1e90ff", "#747d8c", "#a4b0be", "#ff4757", "#eccc68",
+            "#2ed573", "#70a1ff", "#57606f", "#ff7f50"
+        ];
+        
+        const canvas = document.getElementById("wheel");
+        const ctx = canvas.getContext("2d");
+        const startBtn = document.getElementById("startBtn");
+        const stopBtn = document.getElementById("stopBtn");
+        const configBtn = document.getElementById("configBtn");
+        const resultDiv = document.getElementById("result");
+        
+        const modal = document.getElementById("configModal");
+        const segmentCountSelect = document.getElementById("segmentCount");
+        const nameInputsContainer = document.getElementById("nameInputsContainer");
+        const saveConfigBtn = document.getElementById("saveConfigBtn");
+
+        let currentAngle = 0;
+        let animationFrameId = null;
+        let isSpinning = false;
+        let isStopping = false;
+        let spinSpeed = 0;
+        let winningIndex = -1;
+        let pulseFrameId = null;
+
+        for (let i = 2; i <= 20; i++) {
+            let opt = document.createElement('option');
+            opt.value = i;
+            opt.innerHTML = `${i} 分割`;
+            if (i === 8) opt.selected = true;
+            segmentCountSelect.appendChild(opt);
+        }
+
+        function drawWheel() {
+            const numSegments = names.length;
+            const anglePerSegment = (2 * Math.PI) / numSegments;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < numSegments; i++) {
+                const startAngle = i * anglePerSegment + currentAngle;
+                const endAngle = startAngle + anglePerSegment;
+                
+                ctx.beginPath();
+                ctx.moveTo(500, 500);
+                ctx.arc(500, 500, 500, startAngle, endAngle);
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.fill();
+                
+                ctx.strokeStyle = "rgba(255,255,255,0.5)";
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                
+                ctx.save();
+                ctx.translate(500, 500);
+                ctx.rotate(startAngle + anglePerSegment / 2);
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                
+                const text = names[i] || "";
+                let fontSize = 80;
+                
+                if (numSegments > 12) fontSize = 45;
+                else if (numSegments > 8) fontSize = 60;
+
+                ctx.font = `bold ${fontSize}px sans-serif`;
+                
+                const maxTextWidth = 320;
+                while (ctx.measureText(text).width > maxTextWidth && fontSize > 16) {
+                    fontSize -= 4;
+                    ctx.font = `bold ${fontSize}px sans-serif`;
+                }
+                
+                ctx.fillStyle = "#fff";
+                ctx.strokeStyle = "#000";
+                ctx.lineWidth = Math.max(4, fontSize / 10);
+                
+                ctx.strokeText(text, 440, 0);
+                ctx.fillText(text, 440, 0);
+                
+                ctx.restore();
+            }
+
+            // 当選した枠がひと目で分かるように、他の枠を暗くして当選枠を金色に光らせる
+            if (winningIndex !== -1 && winningIndex < numSegments) {
+                const pulse = (Math.sin(Date.now() / 150) + 1) / 2; // 0〜1で明滅
+
+                for (let i = 0; i < numSegments; i++) {
+                    if (i === winningIndex) continue;
+                    const startAngle = i * anglePerSegment + currentAngle;
+                    const endAngle = startAngle + anglePerSegment;
+
+                    ctx.beginPath();
+                    ctx.moveTo(500, 500);
+                    ctx.arc(500, 500, 500, startAngle, endAngle);
+                    ctx.closePath();
+                    ctx.fillStyle = "rgba(0,0,0,0.55)";
+                    ctx.fill();
+                }
+
+                const wStart = winningIndex * anglePerSegment + currentAngle;
+                const wEnd = wStart + anglePerSegment;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(500, 500);
+                ctx.arc(500, 500, 500, wStart, wEnd);
+                ctx.closePath();
+                ctx.strokeStyle = "#ffd700";
+                ctx.lineWidth = 16 + pulse * 16;
+                ctx.shadowColor = "#ffd700";
+                ctx.shadowBlur = 30 + pulse * 40;
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function updateNameInputs() {
+            const count = parseInt(segmentCountSelect.value);
+            nameInputsContainer.innerHTML = "";
+            
+            for (let i = 0; i < count; i++) {
+                const wrapper = document.createElement("div");
+                wrapper.className = "name-input-wrapper";
+                
+                const label = document.createElement("span");
+                label.textContent = `${i + 1}:`;
+                
+                const input = document.createElement("input");
+                input.type = "text";
+                input.value = names[i] !== undefined ? names[i] : (names[0] || "枠");
+                input.maxLength = 20;
+                
+                wrapper.appendChild(label);
+                wrapper.appendChild(input);
+                nameInputsContainer.appendChild(wrapper);
+            }
+        }
+
+        configBtn.addEventListener("click", () => {
+            updateNameInputs();
+            modal.style.display = "flex";
+        });
+
+        segmentCountSelect.addEventListener("change", updateNameInputs);
+
+        saveConfigBtn.addEventListener("click", () => {
+            const inputs = nameInputsContainer.querySelectorAll("input");
+            names = Array.from(inputs).map(input => input.value.trim() || "決定");
+            modal.style.display = "none";
+            drawWheel();
+        });
+
+        startBtn.addEventListener("click", () => {
+            if (isSpinning) return;
+            isSpinning = true;
+            isStopping = false;
+            resultDiv.textContent = "";
+            spinSpeed = 0.2;
+
+            if (pulseFrameId) {
+                cancelAnimationFrame(pulseFrameId);
+                pulseFrameId = null;
+            }
+            winningIndex = -1;
+            
+            startBtn.disabled = true;
+            configBtn.disabled = true;
+            stopBtn.disabled = false;
+            
+            (function spinLoop() {
+                if (!isStopping) {
+                    currentAngle += spinSpeed;
+                    drawWheel();
+                    animationFrameId = requestAnimationFrame(spinLoop);
+                }
+            })();
+        });
+
+        // ストップボタン（ランダムで3〜8秒かけて減速停止）
+        stopBtn.addEventListener("click", () => {
+            if (!isSpinning || isStopping) return;
+            isStopping = true;
+            stopBtn.disabled = true;
+
+            // ★ 3000ms（3秒）〜 8000ms（8秒）の間でランダムな時間を計算
+            const stopDelay = Math.floor(Math.random() * 5001) + 3000; 
+            const startTime = performance.now();
+
+            function easeOutStop(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / stopDelay, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3); 
+                
+                currentAngle += spinSpeed * (1 - easeOut);
+                drawWheel();
+
+                if (progress < 1) {
+                    animationFrameId = requestAnimationFrame(easeOutStop);
+                } else {
+                    cancelAnimationFrame(animationFrameId);
+                    isSpinning = false;
+                    startBtn.disabled = false;
+                    configBtn.disabled = false;
+                    determineWinner();
+                }
+            }
+            requestAnimationFrame(easeOutStop);
+        });
+
+        function determineWinner() {
+            const numSegments = names.length;
+            const anglePerSegment = (2 * Math.PI) / numSegments;
+            let normalizedAngle = (-Math.PI / 2 - currentAngle) % (2 * Math.PI);
+            if (normalizedAngle < 0) normalizedAngle += 2 * Math.PI;
+            
+            const targetIndex = Math.floor(normalizedAngle / anglePerSegment) % numSegments;
+            resultDiv.textContent = `結果：${names[targetIndex]} 🎉`;
+
+            winningIndex = targetIndex;
+            (function pulseLoop() {
+                drawWheel();
+                pulseFrameId = requestAnimationFrame(pulseLoop);
+            })();
+        }
+
+        drawWheel();
+    </script>
+</body>
+</html>
